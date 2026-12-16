@@ -63,6 +63,6 @@ Set these backend environment variables in the hosting provider (do not commit s
 - `GEMINI_API_KEY`: optional; AI recipe suggestions return `503` until configured.
 - `PORT`: optional; supplied by most hosting providers.
 
-Set `VITE_API_URL` when the frontend and backend are deployed on different origins; it must include the `/api` path (for example `https://api.hungryhub.example.com/api`). Without it, the frontend uses `/api` on the same origin.
+The production frontend API URL is set in `frontend/.env.production`; update it when the backend URL changes. It must include the `/api` path. You can also override it with the `VITE_API_URL` environment variable in Vercel. The frontend uses `/api` on the same origin during local development.
 
-The backend exposes `/health` for deployment health checks. Images are stored on the backend filesystem; deployments with ephemeral storage should mount persistent storage or configure external image storage before relying on uploaded images.
+The backend exposes `/health` for deployment health checks. Configure `CORS_ORIGIN` on the backend with the exact Vercel site origin after its first deployment. Images are stored on the backend filesystem; deployments with ephemeral storage should mount persistent storage or configure external image storage before relying on uploaded images.
