@@ -59,7 +59,7 @@ Set these backend environment variables in the hosting provider (do not commit s
 - `MONGODB_URI`: MongoDB connection string.
 - `JWT_SECRET`: long, random secret used to sign login tokens.
 - `CORS_ORIGIN`: comma-separated allowed frontend origins, for example `https://hungryhub.example.com`.
-- `PUBLIC_API_URL`: public backend origin used when saving uploaded image URLs, for example `https://api.hungryhub.example.com`.
+- `PUBLIC_API_URL`: optional public backend origin used when saving uploaded image URLs. Render's `RENDER_EXTERNAL_URL` is used automatically if this is unset.
 - `GEMINI_API_KEY`: optional; AI recipe suggestions return `503` until configured.
 - `PORT`: optional; supplied by most hosting providers.
 

@@ -2,7 +2,11 @@ const Recipe = require("../models/Recipe");
 const mongoose = require("mongoose");
 
 const getImageUrl = (filename) => {
-  const baseUrl = (process.env.PUBLIC_API_URL || `http://localhost:${process.env.PORT || 5000}`)
+  const baseUrl = (
+    process.env.PUBLIC_API_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    `http://localhost:${process.env.PORT || 5000}`
+  )
     .replace(/\/+$/, "");
   return `${baseUrl}/uploads/${encodeURIComponent(filename)}`;
 };
