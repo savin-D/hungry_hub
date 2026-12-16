@@ -11,14 +11,21 @@ const generateToken = (id) => {
 
 // REGISTER
 exports.registerUser = async (req, res) => {
-  const { name, email, password } = req.body;
+  const body = req.body || {};
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = body.password;
+
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof password !== "string" || password.length < 6) {
+    return res.status(400).json({ message: "Provide a name, valid email, and password of at least 6 characters" });
+  }
 
   try {
     // Check if user exists
     const userExists = await User.findOne({ email });
 
     if (userExists) {
-      return res.status(400).json({ message: "User already exists" });
+      return res.status(409).json({ message: "User already exists" });
     }
 
     // Hash password
@@ -39,13 +46,22 @@ exports.registerUser = async (req, res) => {
       token: generateToken(user._id),
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "User already exists" });
+    }
+    console.error("Failed to register user:", error);
     res.status(500).json({ message: "Server Error" });
   }
 };
 
 // LOGIN
 exports.loginUser = async (req, res) => {
-  const { email, password } = req.body;
+  const body = req.body || {};
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = body.password;
+  if (!email || typeof password !== "string" || !password) {
+    return res.status(400).json({ message: "Email and password are required" });
+  }
 
   try {
     const user = await User.findOne({ email });
@@ -61,7 +77,7 @@ exports.loginUser = async (req, res) => {
       res.status(401).json({ message: "Invalid email or password" });
     }
   } catch (error) {
-    // console.log(error);
+    console.error("Failed to log in user:", error);
     res.status(500).json({ message: "Server Error" });
   }
 };

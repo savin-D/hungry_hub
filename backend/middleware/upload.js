@@ -18,7 +18,11 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith("image/")) cb(null, true);
-    else cb(new Error("Only image files allowed"));
+    else {
+      const error = new Error("Only image files allowed");
+      error.status = 400;
+      cb(error);
+    }
   },
 });
 

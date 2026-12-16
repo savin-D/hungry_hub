@@ -50,4 +50,19 @@ npm install
 npm run dev
 ```
 
-Create a `backend/.env` file with the required database, authentication, ImageKit, and AI provider settings before starting the backend.
+## Deployment configuration
+
+Use Node.js 20.19.0 or newer for the backend.
+
+Set these backend environment variables in the hosting provider (do not commit secrets):
+
+- `MONGODB_URI`: MongoDB connection string.
+- `JWT_SECRET`: long, random secret used to sign login tokens.
+- `CORS_ORIGIN`: comma-separated allowed frontend origins, for example `https://hungryhub.example.com`.
+- `PUBLIC_API_URL`: public backend origin used when saving uploaded image URLs, for example `https://api.hungryhub.example.com`.
+- `GEMINI_API_KEY`: optional; AI recipe suggestions return `503` until configured.
+- `PORT`: optional; supplied by most hosting providers.
+
+Set `VITE_API_URL` when the frontend and backend are deployed on different origins; it must include the `/api` path (for example `https://api.hungryhub.example.com/api`). Without it, the frontend uses `/api` on the same origin.
+
+The backend exposes `/health` for deployment health checks. Images are stored on the backend filesystem; deployments with ephemeral storage should mount persistent storage or configure external image storage before relying on uploaded images.

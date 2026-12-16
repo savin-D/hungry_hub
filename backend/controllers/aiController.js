@@ -1,15 +1,12 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 
-const geminiApiKey = process.env.GEMINI_API_KEY;
-if (!geminiApiKey) {
-  throw new Error('Missing GEMINI_API_KEY environment variable. Set GEMINI_API_KEY in backend/.env.')
-}
-
-const genAI = new GoogleGenerativeAI(geminiApiKey);
-
 exports.suggestRecipe = async (req, res) => {
   try {
-    let { ingredients } = req.body;
+    let { ingredients } = req.body || {};
+
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(503).json({ message: "AI recipe generation is not configured" });
+    }
 
     if (!ingredients) {
       return res.status(400).json({ message: "Ingredients required" });
@@ -22,10 +19,15 @@ exports.suggestRecipe = async (req, res) => {
         .filter(Boolean);
     }
 
-    if (!Array.isArray(ingredients) || ingredients.length === 0) {
+    if (
+      !Array.isArray(ingredients) ||
+      ingredients.length === 0 ||
+      ingredients.some((ingredient) => typeof ingredient !== "string" || !ingredient.trim())
+    ) {
       return res.status(400).json({ message: "Ingredients must be a non-empty list" });
     }
 
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
     const prompt = `Create a simple recipe using these ingredients:
@@ -39,13 +41,10 @@ Cook Time
 `;
 
     const result = await model.generateContent(prompt);
-    const response = typeof result.response?.text === 'function'
-      ? await result.response.text()
-      : result.response?.text || result.response || '';
-
-    res.json({ aiRecipe: response });
+    res.json({ aiRecipe: result.response.text() });
 
   } catch (error) {
-    res.status(500).json({ message: error?.message || String(error) });
+    console.error("Failed to generate recipe:", error);
+    res.status(500).json({ message: "Unable to generate a recipe right now" });
   }
 };

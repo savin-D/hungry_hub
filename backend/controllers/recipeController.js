@@ -1,4 +1,12 @@
 const Recipe = require("../models/Recipe");
+const mongoose = require("mongoose");
+
+const getImageUrl = (filename) => {
+  const baseUrl = (process.env.PUBLIC_API_URL || `http://localhost:${process.env.PORT || 5000}`)
+    .replace(/\/+$/, "");
+  return `${baseUrl}/uploads/${encodeURIComponent(filename)}`;
+};
+
 // ADD RECIPE
 exports.addRecipe = async (req, res) => {
   const { title, description, cookingTime, servings } = req.body;
@@ -23,7 +31,7 @@ exports.addRecipe = async (req, res) => {
 
     let imageUrl = "";
     if (req.file) {
-      imageUrl = `http://localhost:${process.env.PORT || 5000}/uploads/${req.file.filename}`;
+      imageUrl = getImageUrl(req.file.filename);
     }
 
     const recipe = await Recipe.create({
@@ -39,7 +47,7 @@ exports.addRecipe = async (req, res) => {
 
     res.status(201).json(recipe);
   } catch (error) {
-    console.log(error);
+    console.error("Failed to add recipe:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -53,6 +61,9 @@ exports.getAllRecipes =async (req,res) =>{
   }
 };
 exports.getrecipeByID= async(req,res)=>{
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid recipe ID" });
+  }
   try{
     const recipe=await Recipe.findById(req.params.id).populate("createdBy","name email");
     if(!recipe){
@@ -68,13 +79,16 @@ exports.getrecipeByID= async(req,res)=>{
   }
 };
 exports.deleteRecipe= async(req,res)=>{
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid recipe ID" });
+  }
   try{
     const recipe=await Recipe.findById(req.params.id);
     if(!recipe){
       return res.status(404).json({message:"Recipe not found"});
     }
     if(recipe.createdBy.toString() !== req.user._id.toString() && req.user.role !== "admin"){
-      return res.status(401).json({message:"Not authorized to delete this recipe"});
+      return res.status(403).json({message:"Not authorized to delete this recipe"});
     }
     await recipe.deleteOne();
     res.json({message:"recipe deleted successfully"});
@@ -87,6 +101,9 @@ exports.deleteRecipe= async(req,res)=>{
   }
 };
 exports.updateRecipe = async(req,res)=>{
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid recipe ID" });
+  }
   try{
     const recipe= await Recipe.findById(req.params.id);
     if(!recipe){
@@ -94,8 +111,8 @@ exports.updateRecipe = async(req,res)=>{
 
     }
     //check ownership
-    if(recipe.createdBy.toString()!== req.user._id.toString()){
-      return res.status(401).json({message:"not authorised to update this recipe"})
+    if(recipe.createdBy.toString()!== req.user._id.toString() && req.user.role !== "admin"){
+      return res.status(403).json({message:"not authorised to update this recipe"})
     }
 
     let { ingredients, instructions } = req.body;
@@ -115,7 +132,7 @@ exports.updateRecipe = async(req,res)=>{
     recipe.servings = req.body.servings || recipe.servings;
 
     if (req.file) {
-      recipe.image = `http://localhost:${process.env.PORT || 5000}/uploads/${req.file.filename}`;
+      recipe.image = getImageUrl(req.file.filename);
     }
 
     const updatedRecipe= await recipe.save();
@@ -150,6 +167,9 @@ exports.searchRecipes = async (req,res)=>{
   }
 };
 exports.toggleLikeRecipe = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid recipe ID" });
+  }
   try {
     const recipe = await Recipe.findById(req.params.id);
 
