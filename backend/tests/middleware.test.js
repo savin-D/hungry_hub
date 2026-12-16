@@ -76,3 +76,21 @@ test("health endpoint reports unavailable while MongoDB is disconnected", async 
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { status: "unavailable" });
 });
+
+test("CORS allows the deployed Vercel frontend", async (t) => {
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, "listening");
+
+  const { port } = server.address();
+  const response = await fetch(`http://127.0.0.1:${port}/api/auth/register`, {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://hungry-hub-two.vercel.app",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type",
+    },
+  });
+
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://hungry-hub-two.vercel.app");
+});

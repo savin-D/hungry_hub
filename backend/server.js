@@ -12,7 +12,10 @@ const aiRoutes = require("./routes/aiRoutes");
 dotenv.config({ path: path.join(__dirname, ".env") });
 
 const app = express();
-const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:3000")
+const allowedOrigins = (
+  process.env.CORS_ORIGIN ||
+  "http://localhost:3000,https://hungry-hub-two.vercel.app"
+)
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
