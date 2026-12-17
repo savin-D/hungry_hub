@@ -6,6 +6,10 @@ import { useAuth } from '../context/AuthContext'
 import Loader from '../components/Loader'
 import './RecipeDetail.css'
 
+const fallbackImage = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700"><rect width="1200" height="700" fill="#181818"/><text x="600" y="350" fill="#777" font-family="Arial" font-size="36" text-anchor="middle">Image unavailable</text></svg>'
+)}`
+
 export default function RecipeDetail() {
   const { id } = useParams()
   const { user } = useAuth()
@@ -134,7 +138,15 @@ export default function RecipeDetail() {
 
         {recipe.image && (
           <div className="recipe-hero-img-wrap">
-            <img src={recipe.image} alt={recipe.title} className="recipe-hero-img" />
+            <img
+              src={recipe.image}
+              alt={recipe.title}
+              className="recipe-hero-img"
+              onError={(event) => {
+                event.currentTarget.onerror = null
+                event.currentTarget.src = fallbackImage
+              }}
+            />
           </div>
         )}
 

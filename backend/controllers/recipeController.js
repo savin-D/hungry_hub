@@ -1,5 +1,7 @@
 const Recipe = require("../models/Recipe");
 const mongoose = require("mongoose");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const getImageUrl = (filename) => {
   const baseUrl = (
@@ -9,6 +11,40 @@ const getImageUrl = (filename) => {
   )
     .replace(/\/+$/, "");
   return `${baseUrl}/uploads/${encodeURIComponent(filename)}`;
+};
+
+const saveUploadedImage = async (file) => {
+  const hasImageKitConfig =
+    process.env.IMAGEKIT_PUBLIC_KEY &&
+    process.env.IMAGEKIT_PRIVATE_KEY &&
+    process.env.IMAGEKIT_URL_ENDPOINT &&
+    !process.env.IMAGEKIT_PUBLIC_KEY.includes("dummy") &&
+    !process.env.IMAGEKIT_PRIVATE_KEY.includes("dummy") &&
+    !process.env.IMAGEKIT_URL_ENDPOINT.includes("dummy");
+
+  if (hasImageKitConfig && file?.buffer) {
+    const imagekit = require("../config/imageKit");
+    const extension = path.extname(file.originalname || "") || ".jpg";
+    const uploaded = await imagekit.upload({
+      file: file.buffer,
+      fileName: `${Date.now()}-${Math.round(Math.random() * 1e6)}${extension}`,
+      folder: "/hungryhub",
+      useUniqueFileName: true,
+    });
+    return uploaded.url;
+  }
+
+  if (file?.buffer) {
+    const uploadsDir = path.join(__dirname, "../uploads");
+    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+    const extension = path.extname(file.originalname || "") || ".jpg";
+    const filename = `${Date.now()}-${Math.round(Math.random() * 1e6)}${extension}`;
+    fs.writeFileSync(path.join(uploadsDir, filename), file.buffer);
+    return getImageUrl(filename);
+  }
+
+  if (file?.filename) return getImageUrl(file.filename);
+  return "";
 };
 
 // ADD RECIPE
@@ -35,7 +71,7 @@ exports.addRecipe = async (req, res) => {
 
     let imageUrl = "";
     if (req.file) {
-      imageUrl = getImageUrl(req.file.filename);
+      imageUrl = await saveUploadedImage(req.file);
     }
 
     const recipe = await Recipe.create({
@@ -136,7 +172,7 @@ exports.updateRecipe = async(req,res)=>{
     recipe.servings = req.body.servings || recipe.servings;
 
     if (req.file) {
-      recipe.image = getImageUrl(req.file.filename);
+      recipe.image = await saveUploadedImage(req.file);
     }
 
     const updatedRecipe= await recipe.save();

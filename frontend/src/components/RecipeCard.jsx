@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
 import './RecipeCard.css'
 
+const fallbackImage = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#181818"/><text x="400" y="250" fill="#777" font-family="Arial" font-size="32" text-anchor="middle">Image unavailable</text></svg>'
+)}`
+
 export default function RecipeCard({ recipe, index = 0 }) {
   const cardRef = useRef(null)
 
@@ -37,7 +41,15 @@ export default function RecipeCard({ recipe, index = 0 }) {
     <Link to={`/recipes/${recipe._id}`} className="recipe-card" ref={cardRef} style={{ '--delay': `${index * 0.07}s` }}>
       <div className="card-image">
         {recipe.image ? (
-          <img src={recipe.image} alt={recipe.title} loading="lazy" />
+          <img
+            src={recipe.image}
+            alt={recipe.title}
+            loading="lazy"
+            onError={(event) => {
+              event.currentTarget.onerror = null
+              event.currentTarget.src = fallbackImage
+            }}
+          />
         ) : (
           <div className="card-image-placeholder">
             <span>◈</span>
